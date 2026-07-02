@@ -1,0 +1,933 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Garaj — Your Car's Digital Maintenance Log</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Chakra+Petch:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            display: ['Chakra Petch', 'sans-serif'],
+            mono: ['Space Grotesk', 'monospace'],
+          },
+          colors: {
+            garage: {
+              50: '#f5f5f4',
+              100: '#e7e5e4',
+              200: '#d6d3d1',
+              300: '#a8a29e',
+              400: '#78716c',
+              500: '#57534e',
+              600: '#44403c',
+              700: '#292524',
+              800: '#1c1917',
+              900: '#0c0a09',
+              950: '#0a0807',
+            },
+            piston: {
+              50: '#fff7ed',
+              100: '#ffedd5',
+              200: '#fed7aa',
+              300: '#fdba74',
+              400: '#fb923c',
+              500: '#f97316',
+              600: '#ea580c',
+              700: '#c2410c',
+              800: '#9a3412',
+              900: '#7c2d12',
+            },
+            chrome: {
+              50: '#f8fafc',
+              100: '#f1f5f9',
+              200: '#e2e8f0',
+              300: '#cbd5e1',
+              400: '#94a3b8',
+              500: '#64748b',
+              600: '#475569',
+              700: '#334155',
+              800: '#1e293b',
+              900: '#0f172a',
+            }
+          },
+          backgroundImage: {
+            'tread': "url(\"data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23000000' fill-opacity='0.03'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E\")",
+            'carbon': "url(\"data:image/svg+xml,%3Csvg width='4' height='4' viewBox='0 0 4 4' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M1 3h1v1H1V3zm2-2h1v1H3V1z' fill='%23000000' fill-opacity='0.06'/%3E%3C/svg%3E\")",
+            'speed-lines': "repeating-linear-gradient(90deg, transparent, transparent 50px, rgba(249,115,22,0.03) 50px, rgba(249,115,22,0.03) 51px)",
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    .font-display { font-family: 'Chakra Petch', sans-serif; }
+    .font-mono { font-family: 'Space Grotesk', monospace; }
+    
+    .chrome-text {
+      background: linear-gradient(180deg, #f8fafc 0%, #94a3b8 50%, #cbd5e1 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    
+    .piston-text {
+      background: linear-gradient(135deg, #f97316 0%, #ea580c 50%, #c2410c 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    
+    @keyframes speedLine {
+      0% { transform: translateX(-100%); opacity: 0; }
+      50% { opacity: 1; }
+      100% { transform: translateX(100vw); opacity: 0; }
+    }
+    .speed-line {
+      position: absolute;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(249,115,22,0.4), transparent);
+      animation: speedLine 3s linear infinite;
+    }
+    
+    .gauge-ring {
+      background: conic-gradient(from 180deg, #292524 0deg, #44403c 45deg, #ea580c 90deg, #f97316 135deg, #fb923c 180deg);
+    }
+    
+    .checkered {
+      background-image: 
+        linear-gradient(45deg, #1c1917 25%, transparent 25%),
+        linear-gradient(-45deg, #1c1917 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #1c1917 75%),
+        linear-gradient(-45deg, transparent 75%, #1c1917 75%);
+      background-size: 20px 20px;
+      background-position: 0 0, 0 10px, 10px -10px, -10px 0px;
+    }
+    
+    .cylinder-texture {
+      background: repeating-linear-gradient(
+        0deg,
+        transparent,
+        transparent 2px,
+        rgba(255,255,255,0.02) 2px,
+        rgba(255,255,255,0.02) 4px
+      );
+    }
+    
+    .license-plate {
+      background: linear-gradient(180deg, #facc15 0%, #eab308 100%);
+      border: 3px solid #1c1917;
+      box-shadow: 
+        inset 0 2px 4px rgba(255,255,255,0.3),
+        inset 0 -2px 4px rgba(0,0,0,0.1),
+        0 4px 0 #1c1917;
+    }
+    
+    .odometer {
+      font-family: 'Space Grotesk', monospace;
+      letter-spacing: 0.15em;
+      text-shadow: 0 2px 4px rgba(0,0,0,0.3);
+    }
+    
+    .tire-sidewall {
+      background: radial-gradient(ellipse at center, #1c1917 0%, #0c0a09 70%);
+      position: relative;
+    }
+    .tire-sidewall::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: repeating-linear-gradient(
+        0deg,
+        transparent,
+        transparent 8px,
+        rgba(255,255,255,0.03) 8px,
+        rgba(255,255,255,0.03) 9px
+      );
+    }
+    
+    .spark-wire {
+      stroke-dasharray: 8 4;
+      animation: dash 1s linear infinite;
+    }
+    @keyframes dash {
+      to { stroke-dashoffset: -24; }
+    }
+    
+    @keyframes shimmer {
+      0%, 100% { opacity: 0.3; transform: scaleY(1); }
+      50% { opacity: 0.6; transform: scaleY(1.1); }
+    }
+    .exhaust-shimmer {
+      animation: shimmer 2s ease-in-out infinite;
+    }
+    
+    .road-texture {
+      background-image: 
+        linear-gradient(90deg, transparent 49%, rgba(255,255,255,0.1) 49%, rgba(255,255,255,0.1) 51%, transparent 51%),
+        linear-gradient(0deg, transparent 95%, rgba(255,255,255,0.05) 95%);
+      background-size: 100px 100%, 100% 40px;
+    }
+    
+    ::-webkit-scrollbar { width: 8px; }
+    ::-webkit-scrollbar-track { background: #0c0a09; }
+    ::-webkit-scrollbar-thumb { background: #44403c; border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: #57534e; }
+
+    .check-result.border {
+      border-color: #44403c;
+    }
+    .check-result.border-success {
+      border-color: #22c55e;
+    }
+    .check-result.border-error {
+      border-color: #ef4444;
+    }
+
+    .reveal-on-scroll {
+      opacity: 0;
+      transform: translateY(30px);
+      transition: all 0.7s ease-out;
+    }
+    .reveal-on-scroll.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    @media (max-width: 640px) {
+      .license-plate input {
+        font-size: 1rem;
+        letter-spacing: 0.15em;
+      }
+    }
+  </style>
+</head>
+<body class="font-sans text-garage-100 bg-garage-950 antialiased overflow-x-hidden">
+
+  <!-- Speed Lines Background -->
+  <div class="fixed inset-0 pointer-events-none z-0 overflow-hidden hidden lg:block">
+    <div class="speed-line" style="top: 15%; width: 200px; animation-delay: 0s;"></div>
+    <div class="speed-line" style="top: 35%; width: 300px; animation-delay: 0.7s;"></div>
+    <div class="speed-line" style="top: 55%; width: 150px; animation-delay: 1.4s;"></div>
+    <div class="speed-line" style="top: 75%; width: 250px; animation-delay: 2.1s;"></div>
+    <div class="speed-line" style="top: 25%; width: 180px; animation-delay: 2.8s;"></div>
+  </div>
+
+  <!-- Navigation -->
+  <nav class="fixed top-0 left-0 right-0 z-50 bg-garage-950/90 backdrop-blur-md border-b border-garage-800">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex justify-between items-center h-16">
+        <div class="flex items-center gap-3">
+          <div class="relative w-10 h-10">
+            <svg viewBox="0 0 40 40" class="w-full h-full">
+              <rect x="12" y="4" width="16" height="20" rx="2" fill="#ea580c"/>
+              <rect x="14" y="24" width="12" height="8" rx="1" fill="#78716c"/>
+              <circle cx="20" cy="10" r="4" fill="#1c1917"/>
+              <rect x="18" y="32" width="4" height="4" fill="#57534e"/>
+            </svg>
+          </div>
+          <div>
+            <span class="font-display font-bold text-xl tracking-wider text-white uppercase">Garaj</span>
+            <span class="hidden sm:inline text-[10px] text-garage-500 ml-1 tracking-widest uppercase">Philippines</span>
+          </div>
+        </div>
+
+        <div class="hidden md:flex items-center gap-1">
+          <a href="#features" class="text-sm font-medium text-garage-400 hover:text-piston-400 transition-colors px-4 py-2 rounded-lg hover:bg-garage-900">Features</a>
+          <a href="#how-it-works" class="text-sm font-medium text-garage-400 hover:text-piston-400 transition-colors px-4 py-2 rounded-lg hover:bg-garage-900">How It Works</a>
+          <a href="#verify" class="text-sm font-medium text-garage-400 hover:text-piston-400 transition-colors px-4 py-2 rounded-lg hover:bg-garage-900">Verify Plate</a>
+        </div>
+
+        <div class="flex items-center gap-3">
+          <a href="#" class="hidden sm:inline-flex text-sm font-semibold text-garage-400 hover:text-white transition-colors px-4 py-2">Log In</a>
+          <a href="#" class="inline-flex items-center gap-2 bg-piston-600 hover:bg-piston-500 text-white text-sm font-bold px-5 py-2.5 rounded-lg transition-all shadow-lg shadow-piston-600/30 hover:shadow-piston-500/40 hover:-translate-y-0.5 border border-piston-500">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+            </svg>
+            Start Engine
+          </a>
+          <button id="mobileMenuBtn" class="md:hidden p-2 text-garage-400 hover:text-white" aria-expanded="false" aria-label="Toggle menu">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Mobile Menu -->
+  <div id="mobileMenu" class="hidden fixed top-16 left-0 right-0 z-40 bg-garage-950 border-b border-garage-800 md:hidden">
+    <div class="px-4 py-4 space-y-2">
+      <a href="#features" class="block text-sm font-medium text-garage-400 hover:text-piston-400 px-4 py-3 rounded-lg hover:bg-garage-900">Features</a>
+      <a href="#how-it-works" class="block text-sm font-medium text-garage-400 hover:text-piston-400 px-4 py-3 rounded-lg hover:bg-garage-900">How It Works</a>
+      <a href="#verify" class="block text-sm font-medium text-garage-400 hover:text-piston-400 px-4 py-3 rounded-lg hover:bg-garage-900">Verify Plate</a>
+      <a href="#demo" class="block text-sm font-medium text-garage-400 hover:text-piston-400 px-4 py-3 rounded-lg hover:bg-garage-900">Demo</a>
+    </div>
+  </div>
+
+  <!-- Hero Section -->
+  <section class="relative min-h-screen flex items-center pt-16 overflow-hidden bg-garage-950">
+    <div class="absolute inset-0 bg-tread opacity-50"></div>
+    <div class="absolute inset-0 bg-speed-lines"></div>
+    <div class="absolute top-0 right-0 w-[600px] h-[600px] bg-piston-600/5 rounded-full blur-[120px]"></div>
+    <div class="absolute bottom-0 left-0 w-[400px] h-[400px] bg-piston-500/5 rounded-full blur-[100px]"></div>
+    <div class="absolute bottom-0 left-0 right-0 h-2 bg-gradient-to-r from-transparent via-piston-500 to-transparent opacity-50"></div>
+
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-20 relative z-10">
+      <div class="grid lg:grid-cols-2 gap-12 lg:gap-16 items-center">
+        <div class="space-y-8">
+          <div class="inline-flex items-center gap-3 bg-garage-900 border border-garage-700 rounded-full pl-1 pr-4 py-1">
+            <div class="w-8 h-8 rounded-full gauge-ring flex items-center justify-center">
+              <div class="w-5 h-5 rounded-full bg-garage-950 flex items-center justify-center">
+                <div class="w-2 h-2 rounded-full bg-piston-500 animate-pulse"></div>
+              </div>
+            </div>
+            <span class="text-xs font-mono font-bold text-piston-400 tracking-widest uppercase">Now Revving in PH</span>
+          </div>
+          
+          <h1 class="font-display font-bold text-4xl sm:text-5xl lg:text-6xl xl:text-7xl text-white leading-[1.05] tracking-tight uppercase">
+            Your Car's<br>
+            <span class="piston-text">Digital Soul.</span>
+          </h1>
+          
+          <p class="text-lg sm:text-xl text-garage-400 leading-relaxed max-w-lg font-light">
+            Every oil change. Every kilometer. Every receipt. Log it all and build a maintenance history that makes buyers line up when you're ready to sell.
+          </p>
+
+          <div id="verify" class="relative bg-garage-900 rounded-2xl border-2 border-garage-700 p-1 shadow-2xl shadow-black/50 max-w-md overflow-hidden">
+            <div class="absolute inset-0 cylinder-texture pointer-events-none rounded-2xl"></div>
+            <div class="relative bg-garage-950 rounded-xl p-6 sm:p-8 border border-garage-800">
+              <div class="flex items-center gap-3 mb-6">
+                <div class="w-10 h-10 bg-piston-600 rounded-lg flex items-center justify-center shadow-lg shadow-piston-600/20">
+                  <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                  </svg>
+                </div>
+                <div>
+                  <h3 class="font-display font-bold text-white uppercase tracking-wide text-sm">Plate Verification</h3>
+                  <p class="text-xs text-garage-500 font-mono">CHECK IF YOUR RIDE IS ON THE MAP</p>
+                </div>
+              </div>
+              
+              <div class="space-y-4">
+                <div class="relative">
+                  <div class="license-plate rounded-lg p-1">
+                    <input type="text" id="plateInput" placeholder="ABC 1234" class="w-full px-4 py-3 bg-white text-center text-xl font-bold tracking-[0.25em] text-garage-900 uppercase placeholder:text-garage-300 placeholder:tracking-normal placeholder:font-medium focus:outline-none rounded border-2 border-dashed border-garage-300" maxlength="8">
+                  </div>
+                  <div class="absolute -bottom-6 left-1/2 -translate-x-1/2 flex gap-1">
+                    <div class="w-2 h-2 rounded-full bg-garage-700"></div>
+                    <div class="w-2 h-2 rounded-full bg-garage-700"></div>
+                  </div>
+                </div>
+                
+                <button onclick="checkPlate()" class="w-full relative bg-piston-600 hover:bg-piston-500 text-white font-display font-bold py-4 rounded-xl transition-all shadow-lg shadow-piston-600/30 hover:shadow-piston-500/40 active:translate-y-0.5 overflow-hidden group">
+                  <div class="absolute inset-0 cylinder-texture opacity-30"></div>
+                  <span class="relative flex items-center justify-center gap-2">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+                    </svg>
+                    RUN DIAGNOSTIC
+                  </span>
+                </button>
+              </div>
+
+              <div id="plateResult" class="hidden mt-5 p-4 rounded-lg text-sm font-medium check-result border"></div>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-6">
+            <div class="flex -space-x-3">
+              <div class="w-10 h-10 rounded-full bg-garage-800 border-2 border-garage-950 flex items-center justify-center"><span class="text-xs font-bold text-garage-400">T</span></div>
+              <div class="w-10 h-10 rounded-full bg-garage-700 border-2 border-garage-950 flex items-center justify-center"><span class="text-xs font-bold text-garage-300">H</span></div>
+              <div class="w-10 h-10 rounded-full bg-piston-700 border-2 border-garage-950 flex items-center justify-center"><span class="text-xs font-bold text-white">M</span></div>
+              <div class="w-10 h-10 rounded-full bg-garage-800 border-2 border-garage-950 flex items-center justify-center text-xs font-bold text-garage-500">+2k</div>
+            </div>
+            <div>
+              <p class="text-garage-400 text-sm">Filipino car owners logged</p>
+              <div class="flex items-baseline gap-1">
+                <span class="odometer text-piston-400 font-bold text-lg">45,230</span>
+                <span class="text-xs text-garage-600">entries</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="relative hidden lg:block">
+          <div class="relative bg-garage-900 rounded-3xl border-2 border-garage-700 p-8 shadow-2xl shadow-black/60 overflow-hidden">
+            <div class="absolute inset-0 bg-carbon opacity-30"></div>
+            <div class="relative flex justify-between items-center mb-8 border-b border-garage-800 pb-4">
+              <div class="flex items-center gap-3">
+                <div class="w-3 h-3 rounded-full bg-piston-500 animate-pulse shadow-lg shadow-piston-500/50"></div>
+                <span class="font-mono text-xs text-garage-500 tracking-widest uppercase">Dashboard Active</span>
+              </div>
+              <div class="font-mono text-xs text-garage-600" id="liveClock">00:00:00</div>
+            </div>
+
+            <div class="relative flex justify-center mb-8">
+              <div class="relative w-64 h-32 overflow-hidden">
+                <div class="absolute bottom-0 left-1/2 -translate-x-1/2 w-56 h-56 rounded-full border-[12px] border-garage-800"></div>
+                <div class="absolute bottom-0 left-1/2 -translate-x-1/2 w-56 h-56 rounded-full border-[12px] border-transparent border-t-piston-600 border-r-piston-500 rotate-[-45deg]"></div>
+                <div class="absolute bottom-0 left-1/2 w-1 h-28 bg-piston-400 origin-bottom rotate-[25deg] transition-transform duration-1000 shadow-lg" style="transform: rotate(25deg);"></div>
+                <div class="absolute bottom-0 left-1/2 -translate-x-1/2 w-4 h-4 bg-garage-700 rounded-full border-2 border-piston-500"></div>
+                <div class="absolute bottom-2 left-4 text-xs font-mono text-garage-600">0</div>
+                <div class="absolute bottom-16 left-2 text-xs font-mono text-garage-600">2</div>
+                <div class="absolute bottom-28 left-1/2 -translate-x-1/2 text-xs font-mono text-piston-400 font-bold">4</div>
+                <div class="absolute bottom-16 right-2 text-xs font-mono text-garage-600">6</div>
+                <div class="absolute bottom-2 right-4 text-xs font-mono text-red-500">8</div>
+              </div>
+            </div>
+
+            <div class="relative bg-garage-950 rounded-xl p-4 border border-garage-800 mb-6">
+              <div class="flex justify-between items-center mb-2">
+                <span class="text-[10px] font-mono text-garage-600 uppercase tracking-widest">Odometer</span>
+                <span class="text-[10px] font-mono text-piston-600 uppercase tracking-widest">KM</span>
+              </div>
+              <div class="flex gap-1 justify-center">
+                <div class="odometer bg-garage-900 border border-garage-700 rounded px-2 py-1 text-2xl font-bold text-white">4</div>
+                <div class="odometer bg-garage-900 border border-garage-700 rounded px-2 py-1 text-2xl font-bold text-white">5</div>
+                <div class="odometer bg-garage-900 border border-garage-700 rounded px-2 py-1 text-2xl font-bold text-white">,</div>
+                <div class="odometer bg-garage-900 border border-garage-700 rounded px-2 py-1 text-2xl font-bold text-white">2</div>
+                <div class="odometer bg-garage-900 border border-garage-700 rounded px-2 py-1 text-2xl font-bold text-white">3</div>
+                <div class="odometer bg-garage-900 border border-garage-700 rounded px-2 py-1 text-2xl font-bold text-white">0</div>
+              </div>
+            </div>
+
+            <div class="relative space-y-3">
+              <div class="flex items-center gap-4 p-3 bg-garage-950/50 rounded-lg border border-garage-800">
+                <div class="w-2 h-2 rounded-full bg-piston-500"></div>
+                <div class="flex-1">
+                  <p class="text-sm font-semibold text-garage-200">Oil Change</p>
+                  <p class="text-[10px] font-mono text-garage-600">SHELL MAGALLANES • JAN 15</p>
+                </div>
+                <span class="text-xs font-mono text-piston-400 font-bold">✓ OK</span>
+              </div>
+              <div class="flex items-center gap-4 p-3 bg-garage-950/50 rounded-lg border border-garage-800">
+                <div class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></div>
+                <div class="flex-1">
+                  <p class="text-sm font-semibold text-garage-200">Registration</p>
+                  <p class="text-[10px] font-mono text-garage-600">LTO RENEWAL • DUE 14 DAYS</p>
+                </div>
+                <span class="text-xs font-mono text-amber-500 font-bold">!</span>
+              </div>
+              <div class="flex items-center gap-4 p-3 bg-garage-950/50 rounded-lg border border-garage-800">
+                <div class="w-2 h-2 rounded-full bg-piston-500"></div>
+                <div class="flex-1">
+                  <p class="text-sm font-semibold text-garage-200">Brake Pads</p>
+                  <p class="text-[10px] font-mono text-garage-600">BOSCH • DEC 03</p>
+                </div>
+                <span class="text-xs font-mono text-piston-400 font-bold">✓ OK</span>
+              </div>
+            </div>
+
+            <div class="relative mt-6 pt-4 border-t border-garage-800 flex justify-between items-center">
+              <div class="flex items-center gap-2">
+                <svg class="w-4 h-4 text-piston-500" fill="currentColor" viewBox="0 0 20 20">
+                  <path fill-rule="evenodd" d="M11.3 1.046A1 1 0 0112 2v5h4a1 1 0 01.82 1.573l-7 10A1 1 0 018 18v-5H4a1 1 0 01-.82-1.573l7-10a1 1 0 011.12-.38z" clip-rule="evenodd"/>
+                </svg>
+                <span class="text-[10px] font-mono text-garage-500 uppercase">System Normal</span>
+              </div>
+              <div class="flex items-center gap-1">
+                <div class="w-1 h-3 bg-piston-500 rounded-full"></div>
+                <div class="w-1 h-3 bg-piston-500 rounded-full"></div>
+                <div class="w-1 h-3 bg-piston-500 rounded-full"></div>
+                <div class="w-1 h-3 bg-garage-700 rounded-full"></div>
+                <div class="w-1 h-3 bg-garage-700 rounded-full"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="absolute -bottom-8 -right-8 w-32 h-32 tire-sidewall rounded-full border-8 border-garage-800 flex items-center justify-center shadow-2xl">
+            <div class="w-16 h-16 bg-garage-700 rounded-full flex items-center justify-center border-4 border-garage-600">
+              <span class="font-display font-bold text-white text-lg">A+</span>
+            </div>
+          </div>
+          <svg class="absolute -top-4 -left-4 w-24 h-24 text-piston-600/30" viewBox="0 0 100 100">
+            <path class="spark-wire" d="M10,90 Q30,50 50,70 T90,30" fill="none" stroke="currentColor" stroke-width="2"/>
+          </svg>
+        </div>
+      </div>
+    </div>
+    <div class="absolute bottom-0 left-0 right-0 h-4 checkered opacity-20"></div>
+  </section>
+
+  <!-- Road Strip Divider -->
+  <div class="h-16 bg-garage-800 road-texture relative overflow-hidden">
+    <div class="absolute inset-0 flex items-center justify-center">
+      <div class="w-full h-1 bg-gradient-to-r from-transparent via-piston-500/30 to-transparent"></div>
+    </div>
+    <div class="absolute top-1/2 -translate-y-1/2 animate-[speedLine_8s_linear_infinite]">
+      <svg class="w-16 h-8 text-garage-700" fill="currentColor" viewBox="0 0 64 32">
+        <path d="M8 20h4l2-6h20l2 6h4l4-4v-4l-4-2h-8l-4-6h-12l-4 6h-6l-4 4v6z"/>
+        <circle cx="16" cy="22" r="4"/>
+        <circle cx="44" cy="22" r="4"/>
+      </svg>
+    </div>
+  </div>
+
+  <!-- Features Section -->
+  <section id="features" class="py-20 sm:py-32 bg-garage-900 relative">
+    <div class="absolute inset-0 bg-carbon opacity-20"></div>
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+      <div class="text-center max-w-2xl mx-auto mb-16">
+        <div class="inline-flex items-center gap-2 bg-garage-800 border border-garage-700 rounded-full px-4 py-1.5 mb-6">
+          <div class="w-2 h-2 rounded-full bg-piston-500 animate-pulse"></div>
+          <span class="text-[10px] font-mono text-garage-400 uppercase tracking-widest">Tool Bay</span>
+        </div>
+        <h2 class="font-display font-bold text-3xl sm:text-4xl text-white mb-4 uppercase tracking-tight">
+          Everything Your Glove Box<br>
+          <span class="piston-text">Wishes It Could Do.</span>
+        </h2>
+        <p class="text-garage-400 text-lg">
+          Stop digging through crumpled receipts and faded memory. Your car's entire life story, organized and shareable.
+        </p>
+      </div>
+
+      <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div class="group reveal-on-scroll relative bg-garage-950 rounded-2xl border border-garage-800 p-6 sm:p-8 hover:border-piston-600/50 transition-all duration-300 hover:-translate-y-1 overflow-hidden">
+          <div class="absolute top-0 right-0 w-24 h-24 bg-piston-600/5 rounded-full blur-2xl group-hover:bg-piston-600/10 transition-all"></div>
+          <div class="relative">
+            <div class="w-14 h-14 bg-garage-800 rounded-xl flex items-center justify-center mb-5 border border-garage-700 group-hover:border-piston-500/30 transition-colors">
+              <svg class="w-7 h-7 text-piston-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"/>
+              </svg>
+            </div>
+            <h3 class="font-display font-bold text-lg text-white mb-2 uppercase tracking-wide">Digital Logbook</h3>
+            <p class="text-garage-500 text-sm leading-relaxed">
+              Log every service with date, odometer, and receipt photos. No more "when did I last change the oil?" panic at 2AM.
+            </p>
+          </div>
+          <div class="absolute bottom-0 left-0 right-0 h-1 bg-gradient-to-r from-transparent via-piston-600/50 to-transparent opacity-0 group-hover:opacity-100 transition-opacity"></div>
+        </div>
+
+        <div class="group reveal-on-scroll relative bg-garage-950 rounded-2xl border border-garage-800 p-6 sm:p-8 hover:border-piston-600/50 transition-all duration-300 hover:-translate-y-1 overflow-hidden">
+          <div class="absolute top-0 right-0 w-24 h-24 bg-amber-600/5 rounded-full blur-2xl group-hover:bg-amber-600/10 transition-all"></div>
+          <div class="relative">
+            <div class="w-14 h-14 bg-garage-800 rounded-xl flex items-center justify-center mb-5 border border-garage-700 group-hover:border-amber-500/30 transition-colors">
+              <svg class="w-7 h-7 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+              </svg>
+            </div>
+            <h3 class="font-display font-bold text-lg text-white mb-2 uppercase tracking-wide">Smart Reminders</h3>
+            <p class="text-garage-500 text-sm leading-relaxed">
+              Nudges for oil changes, registration renewal, and insurance expiry. Because forgetting LTO renewal is an expensive mistake.
+            </p>
+          </div>
+          <div class="absolute bottom-0 left-0 right-0 h-1 bg-gradient-to-r from-transparent via-amber-600/50 to-transparent opacity-0 group-hover:opacity-100 transition-opacity"></div>
+        </div>
+
+        <div class="group reveal-on-scroll relative bg-garage-950 rounded-2xl border border-garage-800 p-6 sm:p-8 hover:border-piston-600/50 transition-all duration-300 hover:-translate-y-1 overflow-hidden">
+          <div class="absolute top-0 right-0 w-24 h-24 bg-blue-600/5 rounded-full blur-2xl group-hover:bg-blue-600/10 transition-all"></div>
+          <div class="relative">
+            <div class="w-14 h-14 bg-garage-800 rounded-xl flex items-center justify-center mb-5 border border-garage-700 group-hover:border-blue-500/30 transition-colors">
+              <svg class="w-7 h-7 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+              </svg>
+            </div>
+            <h3 class="font-display font-bold text-lg text-white mb-2 uppercase tracking-wide">Timeline View</h3>
+            <p class="text-garage-500 text-sm leading-relaxed">
+              See your car's full maintenance history chronologically. Like a Facebook timeline, but for your car's actual health.
+            </p>
+          </div>
+          <div class="absolute bottom-0 left-0 right-0 h-1 bg-gradient-to-r from-transparent via-blue-600/50 to-transparent opacity-0 group-hover:opacity-100 transition-opacity"></div>
+        </div>
+
+        <div class="group reveal-on-scroll relative bg-garage-950 rounded-2xl border border-garage-800 p-6 sm:p-8 hover:border-piston-600/50 transition-all duration-300 hover:-translate-y-1 overflow-hidden">
+          <div class="absolute top-0 right-0 w-24 h-24 bg-purple-600/5 rounded-full blur-2xl group-hover:bg-purple-600/10 transition-all"></div>
+          <div class="relative">
+            <div class="w-14 h-14 bg-garage-800 rounded-xl flex items-center justify-center mb-5 border border-garage-700 group-hover:border-purple-500/30 transition-colors">
+              <svg class="w-7 h-7 text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"/>
+              </svg>
+            </div>
+            <h3 class="font-display font-bold text-lg text-white mb-2 uppercase tracking-wide">Multi-Car Garage</h3>
+            <p class="text-garage-500 text-sm leading-relaxed">
+              Manage all your vehicles in one place. Your daily driver, the family SUV, and that project car you're "fixing soon."
+            </p>
+          </div>
+          <div class="absolute bottom-0 left-0 right-0 h-1 bg-gradient-to-r from-transparent via-purple-600/50 to-transparent opacity-0 group-hover:opacity-100 transition-opacity"></div>
+        </div>
+
+        <div class="group reveal-on-scroll relative bg-garage-950 rounded-2xl border border-garage-800 p-6 sm:p-8 hover:border-piston-600/50 transition-all duration-300 hover:-translate-y-1 overflow-hidden">
+          <div class="absolute top-0 right-0 w-24 h-24 bg-piston-600/5 rounded-full blur-2xl group-hover:bg-piston-600/10 transition-all"></div>
+          <div class="relative">
+            <div class="w-14 h-14 bg-garage-800 rounded-xl flex items-center justify-center mb-5 border border-garage-700 group-hover:border-piston-500/30 transition-colors">
+              <svg class="w-7 h-7 text-piston-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"/>
+              </svg>
+            </div>
+            <h3 class="font-display font-bold text-lg text-white mb-2 uppercase tracking-wide">Shareable Profiles</h3>
+            <p class="text-garage-500 text-sm leading-relaxed">
+              Send a link to buyers showing your verified maintenance history. Turn your diligence into selling power and better offers.
+            </p>
+          </div>
+          <div class="absolute bottom-0 left-0 right-0 h-1 bg-gradient-to-r from-transparent via-piston-600/50 to-transparent opacity-0 group-hover:opacity-100 transition-opacity"></div>
+        </div>
+
+        <div class="group reveal-on-scroll relative bg-garage-950 rounded-2xl border border-garage-800 p-6 sm:p-8 hover:border-piston-600/50 transition-all duration-300 hover:-translate-y-1 overflow-hidden">
+          <div class="absolute top-0 right-0 w-24 h-24 bg-emerald-600/5 rounded-full blur-2xl group-hover:bg-emerald-600/10 transition-all"></div>
+          <div class="relative">
+            <div class="w-14 h-14 bg-garage-800 rounded-xl flex items-center justify-center mb-5 border border-garage-700 group-hover:border-emerald-500/30 transition-colors">
+              <svg class="w-7 h-7 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"/>
+              </svg>
+            </div>
+            <h3 class="font-display font-bold text-lg text-white mb-2 uppercase tracking-wide">Ownership Transfer</h3>
+            <p class="text-garage-500 text-sm leading-relaxed">
+              Hand off the complete record to the new owner. Because a car's history shouldn't disappear when it changes hands.
+            </p>
+          </div>
+          <div class="absolute bottom-0 left-0 right-0 h-1 bg-gradient-to-r from-transparent via-emerald-600/50 to-transparent opacity-0 group-hover:opacity-100 transition-opacity"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- How It Works -->
+  <section id="how-it-works" class="py-20 sm:py-32 bg-garage-950 relative overflow-hidden">
+    <div class="absolute inset-0 bg-tread opacity-30"></div>
+    <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[800px] bg-piston-600/3 rounded-full blur-[150px]"></div>
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+      <div class="text-center max-w-2xl mx-auto mb-16">
+        <div class="inline-flex items-center gap-2 bg-garage-900 border border-garage-800 rounded-full px-4 py-1.5 mb-6">
+          <svg class="w-3 h-3 text-piston-500" fill="currentColor" viewBox="0 0 20 20">
+            <path fill-rule="evenodd" d="M11.3 1.046A1 1 0 0112 2v5h4a1 1 0 01.82 1.573l-7 10A1 1 0 018 18v-5H4a1 1 0 01-.82-1.573l7-10a1 1 0 011.12-.38z" clip-rule="evenodd"/>
+          </svg>
+          <span class="text-[10px] font-mono text-garage-400 uppercase tracking-widest">Pit Stop Guide</span>
+        </div>
+        <h2 class="font-display font-bold text-3xl sm:text-4xl text-white mb-4 uppercase tracking-tight">
+          From Garage Chaos<br>
+          <span class="piston-text">To Digital Clarity.</span>
+        </h2>
+      </div>
+
+      <div class="grid md:grid-cols-3 gap-8 lg:gap-12">
+        <div class="relative group reveal-on-scroll">
+          <div class="absolute -top-4 -left-4 font-display text-8xl font-bold text-garage-900 select-none">01</div>
+          <div class="relative bg-garage-900 rounded-2xl border border-garage-800 p-8 hover:border-piston-600/30 transition-all">
+            <div class="w-16 h-16 bg-garage-800 rounded-xl flex items-center justify-center mb-6 border border-garage-700">
+              <svg class="w-8 h-8 text-piston-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/>
+              </svg>
+            </div>
+            <h3 class="font-display font-bold text-xl text-white mb-3 uppercase tracking-wide">Add Your Car</h3>
+            <p class="text-garage-500 leading-relaxed text-sm">
+              Enter your plate number, upload your OR/CR, snap a photo with your generated code. Claim your ride and make it official.
+            </p>
+          </div>
+          <div class="hidden md:block absolute top-1/2 -right-6 w-12 h-0.5 bg-gradient-to-r from-garage-700 to-transparent"></div>
+        </div>
+
+        <div class="relative group reveal-on-scroll">
+          <div class="absolute -top-4 -left-4 font-display text-8xl font-bold text-garage-900 select-none">02</div>
+          <div class="relative bg-garage-900 rounded-2xl border border-garage-800 p-8 hover:border-piston-600/30 transition-all">
+            <div class="w-16 h-16 bg-garage-800 rounded-xl flex items-center justify-center mb-6 border border-garage-700">
+              <svg class="w-8 h-8 text-piston-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
+              </svg>
+            </div>
+            <h3 class="font-display font-bold text-xl text-white mb-3 uppercase tracking-wide">Log Everything</h3>
+            <p class="text-garage-500 leading-relaxed text-sm">
+              Oil change? Log it. New brake pads? Log it. That weird noise the mechanic fixed? Log it. Photos and receipts included.
+            </p>
+          </div>
+          <div class="hidden md:block absolute top-1/2 -right-6 w-12 h-0.5 bg-gradient-to-r from-garage-700 to-transparent"></div>
+        </div>
+
+        <div class="relative group reveal-on-scroll">
+          <div class="absolute -top-4 -left-4 font-display text-8xl font-bold text-garage-900 select-none">03</div>
+          <div class="relative bg-garage-900 rounded-2xl border border-garage-800 p-8 hover:border-piston-600/30 transition-all">
+            <div class="w-16 h-16 bg-garage-800 rounded-xl flex items-center justify-center mb-6 border border-garage-700">
+              <svg class="w-8 h-8 text-piston-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+              </svg>
+            </div>
+            <h3 class="font-display font-bold text-xl text-white mb-3 uppercase tracking-wide">Build Trust</h3>
+            <p class="text-garage-500 leading-relaxed text-sm">
+              When it's time to sell, share your verified history. Buyers see proof, you get better offers. Everyone drives away happy.
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Demo Dashboard Preview -->
+  <section id="demo" class="py-20 sm:py-32 bg-garage-950 relative overflow-hidden">
+    <div class="absolute inset-0 bg-tread opacity-20"></div>
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+      <div class="text-center max-w-2xl mx-auto mb-12">
+        <div class="inline-flex items-center gap-2 bg-garage-900 border border-garage-800 rounded-full px-4 py-1.5 mb-6">
+          <div class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></div>
+          <span class="text-[10px] font-mono text-garage-400 uppercase tracking-widest">Live Preview</span>
+        </div>
+        <h2 class="font-display font-bold text-3xl sm:text-4xl text-white mb-4 uppercase tracking-tight">
+          Your Garage,<br>
+          <span class="piston-text">Organized.</span>
+        </h2>
+      </div>
+
+      <div class="bg-garage-900 rounded-2xl border border-garage-800 overflow-hidden shadow-2xl shadow-black/50">
+        <div class="bg-garage-950 border-b border-garage-800 px-6 py-4 flex items-center justify-between">
+          <div class="flex items-center gap-3">
+            <div class="w-3 h-3 rounded-full bg-piston-500"></div>
+            <span class="font-mono text-xs text-garage-500 uppercase tracking-widest">My Garage</span>
+          </div>
+          <div class="flex gap-2">
+            <div class="w-3 h-3 rounded-full bg-garage-800"></div>
+            <div class="w-3 h-3 rounded-full bg-garage-800"></div>
+            <div class="w-3 h-3 rounded-full bg-garage-800"></div>
+          </div>
+        </div>
+
+        <div class="p-6 grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div class="bg-garage-950 rounded-xl border border-garage-800 p-4 hover:border-piston-600/30 transition-all group">
+            <div class="flex items-start justify-between mb-4">
+              <div class="license-plate rounded px-3 py-1.5 inline-block">
+                <span class="font-bold text-garage-900 text-sm tracking-widest">NBC 1234</span>
+              </div>
+              <span class="text-[10px] font-mono text-emerald-400 bg-emerald-950/50 px-2 py-1 rounded border border-emerald-900">● ACTIVE</span>
+            </div>
+            <h3 class="font-display font-bold text-white text-lg mb-1">2020 Toyota Fortuner</h3>
+            <p class="text-xs text-garage-500 font-mono mb-4">45,230 km • Last service: Jan 15, 2026</p>
+            <div class="space-y-2">
+              <div class="flex items-center gap-2 text-xs text-garage-400">
+                <div class="w-2 h-2 rounded-full bg-piston-500"></div>
+                <span>Oil change due in 2,500 km</span>
+              </div>
+              <div class="flex items-center gap-2 text-xs text-garage-400">
+                <div class="w-2 h-2 rounded-full bg-amber-500"></div>
+                <span>Registration expires in 14 days</span>
+              </div>
+            </div>
+            <div class="mt-4 pt-4 border-t border-garage-800 flex justify-between items-center">
+              <span class="text-xs text-garage-600 font-mono">12 entries</span>
+              <button class="text-xs font-bold text-piston-400 hover:text-piston-300 uppercase tracking-wide">View →</button>
+            </div>
+          </div>
+
+          <div class="bg-garage-950 rounded-xl border border-garage-800 p-4 hover:border-piston-600/30 transition-all group">
+            <div class="flex items-start justify-between mb-4">
+              <div class="license-plate rounded px-3 py-1.5 inline-block">
+                <span class="font-bold text-garage-900 text-sm tracking-widest">XYZ 5678</span>
+              </div>
+              <span class="text-[10px] font-mono text-emerald-400 bg-emerald-950/50 px-2 py-1 rounded border border-emerald-900">● ACTIVE</span>
+            </div>
+            <h3 class="font-display font-bold text-white text-lg mb-1">2018 Honda Civic</h3>
+            <p class="text-xs text-garage-500 font-mono mb-4">78,450 km • Last service: Dec 03, 2025</p>
+            <div class="space-y-2">
+              <div class="flex items-center gap-2 text-xs text-garage-400">
+                <div class="w-2 h-2 rounded-full bg-emerald-500"></div>
+                <span>All services up to date</span>
+              </div>
+            </div>
+            <div class="mt-4 pt-4 border-t border-garage-800 flex justify-between items-center">
+              <span class="text-xs text-garage-600 font-mono">24 entries</span>
+              <button class="text-xs font-bold text-piston-400 hover:text-piston-300 uppercase tracking-wide">View →</button>
+            </div>
+          </div>
+
+          <div class="bg-garage-950/50 rounded-xl border-2 border-dashed border-garage-800 p-4 flex flex-col items-center justify-center min-h-[200px] hover:border-piston-600/30 transition-all cursor-pointer group">
+            <div class="w-12 h-12 rounded-full bg-garage-800 flex items-center justify-center mb-3 group-hover:bg-piston-600/20 transition-colors">
+              <svg class="w-6 h-6 text-garage-500 group-hover:text-piston-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
+              </svg>
+            </div>
+            <span class="text-sm font-display font-bold text-garage-500 group-hover:text-piston-400 uppercase tracking-wide">Add Vehicle</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Public Profile Preview -->
+  <section id="profile" class="py-20 sm:py-32 bg-garage-900 relative">
+    <div class="absolute inset-0 bg-carbon opacity-20"></div>
+    <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+      <div class="text-center max-w-2xl mx-auto mb-12">
+        <div class="inline-flex items-center gap-2 bg-garage-800 border border-garage-700 rounded-full px-4 py-1.5 mb-6">
+          <svg class="w-3 h-3 text-blue-400" fill="currentColor" viewBox="0 0 20 20">
+            <path d="M10 12a2 2 0 100-4 2 2 0 000 4z"/>
+            <path fill-rule="evenodd" d="M.458 10C1.732 5.943 5.522 3 10 3s8.268 2.943 9.542 7c-1.274 4.057-5.064 7-9.542 7S1.732 14.057.458 10zM14 10a4 4 0 11-8 0 4 4 0 018 0z" clip-rule="evenodd"/>
+          </svg>
+          <span class="text-[10px] font-mono text-garage-400 uppercase tracking-widest">Buyer View</span>
+        </div>
+        <h2 class="font-display font-bold text-3xl sm:text-4xl text-white mb-4 uppercase tracking-tight">
+          What Buyers See.<br>
+          <span class="piston-text">Full Transparency.</span>
+        </h2>
+        <p class="text-garage-400 text-lg">
+          When you make your garage public, buyers get a verified, tamper-evident history. No secrets. No surprises.
+        </p>
+      </div>
+
+      <div class="bg-garage-950 rounded-2xl border border-garage-800 overflow-hidden shadow-2xl">
+        <div class="bg-garage-900 border-b border-garage-800 p-6 flex flex-col sm:flex-row items-start sm:items-center gap-4">
+          <div class="w-16 h-16 rounded-full bg-garage-800 border-2 border-piston-600 flex items-center justify-center">
+            <span class="font-display font-bold text-2xl text-white">JD</span>
+          </div>
+          <div class="flex-1">
+            <div class="flex items-center gap-2 mb-1">
+              <h3 class="font-display font-bold text-xl text-white">Juan Dela Cruz</h3>
+              <span class="bg-emerald-950/50 text-emerald-400 text-[10px] font-mono px-2 py-0.5 rounded border border-emerald-900 uppercase tracking-wider">Verified</span>
+            </div>
+            <p class="text-sm text-garage-500">Member since March 2025 • 2 vehicles • 36 entries</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="text-xs text-garage-500 font-mono">Trust Score</span>
+            <div class="w-12 h-12 rounded-full gauge-ring flex items-center justify-center">
+              <span class="font-display font-bold text-white text-sm">98</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="p-6">
+          <div class="flex items-center gap-3 mb-6">
+            <div class="license-plate rounded px-3 py-1">
+              <span class="font-bold text-garage-900 text-sm tracking-widest">NBC 1234</span>
+            </div>
+            <span class="font-display font-bold text-white">2020 Toyota Fortuner</span>
+          </div>
+
+          <div class="relative pl-8 border-l-2 border-garage-800 space-y-6">
+            <div class="relative">
+              <div class="absolute -left-[41px] w-5 h-5 rounded-full bg-piston-600 border-4 border-garage-950"></div>
+              <div class="bg-garage-900/50 rounded-lg p-4 border border-garage-800">
+                <div class="flex justify-between items-start mb-2">
+                  <span class="text-xs font-mono text-piston-400 font-bold uppercase">Oil Change</span>
+                  <span class="text-xs font-mono text-garage-600">Jan 15, 2026</span>
+                </div>
+                <p class="text-sm text-garage-400 mb-2">Shell Helix Ultra • 5W-40 • 45,230 km</p>
+                <div class="flex items-center gap-2">
+                  <svg class="w-4 h-4 text-emerald-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
+                  </svg>
+                  <span class="text-xs text-emerald-500 font-mono">Receipt verified</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="relative">
+              <div class="absolute -left-[41px] w-5 h-5 rounded-full bg-blue-600 border-4 border-garage-950"></div>
+              <div class="bg-garage-900/50 rounded-lg p-4 border border-garage-800">
+                <div class="flex justify-between items-start mb-2">
+                  <span class="text-xs font-mono text-blue-400 font-bold uppercase">Brake Service</span>
+                  <span class="text-xs font-mono text-garage-600">Dec 03, 2025</span>
+                </div>
+                <p class="text-sm text-garage-400 mb-2">Bosch brake pads replaced • Front & Rear • 42,100 km</p>
+                <div class="flex items-center gap-2">
+                  <svg class="w-4 h-4 text-emerald-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
+                  </svg>
+                  <span class="text-xs text-emerald-500 font-mono">Receipt verified</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="relative">
+              <div class="absolute -left-[41px] w-5 h-5 rounded-full bg-amber-600 border-4 border-garage-950"></div>
+              <div class="bg-garage-900/50 rounded-lg p-4 border border-garage-800">
+                <div class="flex justify-between items-start mb-2">
+                  <span class="text-xs font-mono text-amber-400 font-bold uppercase">Tire Replacement</span>
+                  <span class="text-xs font-mono text-garage-600">Aug 20, 2025</span>
+                </div>
+                <p class="text-sm text-garage-400 mb-2">Michelin Primacy 4 • 4 pcs • 38,500 km</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="bg-amber-950/30 border-t border-amber-900/50 p-4 flex items-start gap-3">
+          <svg class="w-5 h-5 text-amber-500 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+          </svg>
+          <div>
+            <p class="text-sm font-bold text-amber-400 uppercase tracking-wide">Transparency Notice</p>
+            <p class="text-xs text-amber-500/80 mt-1">Garaj does not guarantee accuracy. This is a self-reported history. Always verify with physical receipts and professional inspection before purchase.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer class="bg-garage-900 border-t border-garage-800 py-12">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex flex-col md:flex-row justify-between items-center gap-4">
+        <div class="flex items-center gap-3">
+          <div class="relative w-8 h-8">
+            <svg viewBox="0 0 40 40" class="w-full h-full">
+              <rect x="12" y="4" width="16" height="20" rx="2" fill="#ea580c"/>
+              <rect x="14" y="24" width="12" height="8" rx="1" fill="#78716c"/>
+              <circle cx="20" cy="10" r="4" fill="#1c1917"/>
+              <rect x="18" y="32" width="4" height="4" fill="#57534e"/>
+            </svg>
+          </div>
+          <span class="font-display font-bold text-white text-lg tracking-wider uppercase">Garaj</span>
+          <span class="text-xs text-garage-600">Philippines</span>
+        </div>
+        <p class="text-xs text-garage-600 font-mono">© 2026 Garaj · Built for Filipino car people</p>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    // Live clock
+    function updateClock() {
+      const now = new Date();
+      const pad = n => String(n).padStart(2, '0');
+      document.getElementById('liveClock').textContent = pad(now.getHours()) + ':' + pad(now.getMinutes()) + ':' + pad(now.getSeconds());
+    }
+    updateClock();
+    setInterval(updateClock, 1000);
+
+    // Mobile menu toggle
+    document.getElementById('mobileMenuBtn').addEventListener('click', function() {
+      const menu = document.getElementById('mobileMenu');
+      menu.classList.toggle('hidden');
+      this.setAttribute('aria-expanded', menu.classList.contains('hidden') ? 'false' : 'true');
+    });
+
+    // Plate verification (mock)
+    function checkPlate() {
+      const input = document.getElementById('plateInput');
+      const result = document.getElementById('plateResult');
+      const plate = input.value.trim().toUpperCase();
+
+      if (!plate) {
+        result.className = 'hidden';
+        return;
+      }
+
+      result.classList.remove('hidden', 'border-success', 'border-error', 'text-emerald-400', 'text-red-400');
+      
+      // Mock database lookup
+      const knownPlates = ['NBC 1234', 'XYZ 5678', 'ABC 1234', 'JDM 001', 'TURBO 1'];
+      const found = knownPlates.some(p => p === plate);
+
+      if (found) {
+        result.className = 'mt-5 p-4 rounded-lg text-sm font-medium check-result border border-success text-emerald-400 bg-emerald-950/30';
+        result.innerHTML = `<div class="flex items-center gap-3"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg><span><strong>Found!</strong> This plate is registered in Garaj with 12 maintenance entries.</span></div>`;
+      } else {
+        result.className = 'mt-5 p-4 rounded-lg text-sm font-medium check-result border border-error text-red-400 bg-red-950/30';
+        result.innerHTML = `<div class="flex items-center gap-3"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg><span><strong>Not found.</strong> This plate isn't on Garaj yet. Start logging yours today!</span></div>`;
+      }
+    }
+
+    // Scroll reveal animation
+    const revealElements = document.querySelectorAll('.reveal-on-scroll');
+    const revealObserver = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('visible');
+        }
+      });
+    }, { threshold: 0.15 });
+    revealElements.forEach(el => revealObserver.observe(el));
+  </script>
+</body>
+</html>
